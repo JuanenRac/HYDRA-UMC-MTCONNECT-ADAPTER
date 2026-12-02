@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+- **More tests for the MQTT packets and the version lookup, and a floor for the coverage:** the packets the subscriber writes and reads are checked byte for byte (the length field at each limit, the connect packet with and without an account, the subscribe packet, a stream cut at any point, a length that cannot be valid and a PUBLISH that is short or of an unsupported quality), and the version read from `package.json` is checked for every place it can come from or be missing. The coverage job now fails under 92 % of lines, below the 93.12 % measured on main.
+
 ## [0.2.5] - A SERVER credential over plain http is no longer silent
 
 - **A SERVER credential over plain http is no longer silent:** the adapter warns when its account or token would travel over `http://` to another machine, and with `HYDRA_UMC_MTCONNECT_REQUIRE_TLS_FOR_LOGIN=1` (off by default) it refuses to start.
