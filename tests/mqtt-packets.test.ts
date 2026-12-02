@@ -29,7 +29,7 @@ describe("the length field", () => {
 
 describe("the connect packet", () => {
   it("is a clean session with the keep alive of thirty seconds and no account by default", () => {
-    expect(hex(connectPacket({ ...base, clientId: "c" }))).toBe("100d" + "00044d515454" + "0402001e" + "00" + "0001" + "63");
+    expect(hex(connectPacket({ ...base, clientId: "c" }))).toBe("100d" + "00044d515454" + "0402001e" + "000163");
   });
 
   it("carries the account, and the flags say so", () => {
