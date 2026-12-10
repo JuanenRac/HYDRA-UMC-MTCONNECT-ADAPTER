@@ -112,3 +112,45 @@ describe("SHDR server against a simulated agent", () => {
     agent.socket.destroy();
   });
 });
+
+describe("SHDR server with an agent that cannot keep up", () => {
+  let server: ShdrServer | undefined;
+  afterEach(async () => {
+    await server?.close();
+    server = undefined;
+  });
+  const reading = (id: string, value: string) => ({ id, category: "SAMPLE" as const, type: "TEMPERATURE", value, timestampMs: T });
+
+  it("disconnects an agent that leaves too much unread", async () => {
+    const buffer = new ObservationBuffer(1000);
+    server = new ShdrServer(buffer, { maxPendingBytes: 64 * 1024 });
+    const port = await server.listen(0, "127.0.0.1");
+    const agent = await connect(port);
+    await agent.waitFor(2);
+    agent.socket.pause();
+    for (let i = 0; i < 2000 && server.clientCount > 0; i++) {
+      buffer.record(reading("t", `${i}-${"x".repeat(16 * 1024)}`));
+      server.flush();
+      await new Promise((r) => setImmediate(r));
+    }
+    expect(server.clientCount).toBe(0);
+    expect(server.slowClientsDropped).toBe(1);
+    agent.socket.destroy();
+  });
+
+  it("counts what left the buffer unsent and sends the current values again", async () => {
+    const buffer = new ObservationBuffer(2);
+    server = new ShdrServer(buffer);
+    const port = await server.listen(0, "127.0.0.1");
+    const agent = await connect(port);
+    await agent.waitFor(2);
+    buffer.record(reading("a", "1"));
+    buffer.record(reading("b", "2"));
+    buffer.record(reading("c", "3"));
+    server.flush();
+    await agent.waitFor(5);
+    expect(server.lostObservations).toBe(1);
+    expect(agent.lines.slice(2).map((line) => line.split("|")[1])).toEqual(["a", "b", "c"]);
+    agent.socket.destroy();
+  });
+});

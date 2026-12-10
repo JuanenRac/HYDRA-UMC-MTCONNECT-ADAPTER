@@ -93,7 +93,9 @@ export class ObservationBuffer {
    * of them. `nextSequence` is where the client continues: right after the last observation returned.
    */
   since(from: number, count: number): { observations: Observation[]; nextSequence: number } {
-    const observations = this.items.filter((item) => item.sequence >= from).slice(0, count);
+    // the sequences held are consecutive, so the first one wanted is found without looking at the rest
+    const start = Math.max(0, Math.ceil(from - this.firstSequence));
+    const observations = this.items.slice(start, start + count);
     const nextSequence = observations.length > 0 ? observations[observations.length - 1].sequence + 1 : Math.max(from, this.firstSequence);
     return { observations, nextSequence: Math.min(nextSequence, this.next) };
   }

@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A slow SHDR agent no longer fills the memory of the adapter:** one that leaves more than 1 MiB unread is disconnected (it reconnects and gets the current values). When more observations happen between two sends than the buffer holds, the adapter now says so and sends the current value of every item again instead of losing them in silence.
+
 - **More tests for the MQTT packets and the version lookup, and a floor for the coverage:** the packets the subscriber writes and reads are checked byte for byte (the length field at each limit, the connect packet with and without an account, the subscribe packet, a stream cut at any point, a length that cannot be valid and a PUBLISH that is short or of an unsupported quality), and the version read from `package.json` is checked for every place it can come from or be missing. The coverage job now fails under 92 % of lines, below the 93.12 % measured on main.
 
 ## [0.2.5] - A SERVER credential over plain http is no longer silent

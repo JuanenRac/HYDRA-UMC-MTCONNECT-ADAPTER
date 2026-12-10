@@ -45,6 +45,8 @@ export interface ShdrServerOptions {
   heartbeatMs?: number;
   /** Device name announced with `* device:` so the agent files the data under it. */
   device?: string;
+  /** Most unsent bytes an agent may leave waiting before it is disconnected (1 MiB by default). It reconnects and gets the current values. */
+  maxPendingBytes?: number;
 }
 
 /** A read-only SHDR adapter: serves the observations of an ObservationBuffer to every connected agent. */
@@ -54,10 +56,16 @@ export class ShdrServer {
   private lastSent: number;
   private readonly heartbeatMs: number;
   private readonly device: string;
+  private readonly maxPendingBytes: number;
+  /** Observations that left the buffer before they could be sent, since the start. */
+  lostObservations = 0;
+  /** Agents disconnected because they did not read what was sent to them. */
+  slowClientsDropped = 0;
 
   constructor(private readonly buffer: ObservationBuffer, options: ShdrServerOptions = {}) {
     this.heartbeatMs = options.heartbeatMs ?? 10_000;
     this.device = options.device ?? "HydraNode_1";
+    this.maxPendingBytes = options.maxPendingBytes ?? 1024 * 1024;
     this.lastSent = buffer.lastSequence;
     this.server = net.createServer((socket) => this.accept(socket));
   }
@@ -87,9 +95,29 @@ export class ShdrServer {
   flush(): void {
     const fresh = this.buffer.since(this.lastSent + 1, Number.MAX_SAFE_INTEGER).observations;
     if (fresh.length === 0) return;
+    const missed = fresh[0].sequence - this.lastSent - 1;
     this.lastSent = fresh[fresh.length - 1].sequence;
-    const text = fresh.map((o) => formatShdrLine(o) + "\n").join("");
-    for (const socket of this.clients) socket.write(text);
+    let lines = fresh;
+    if (missed > 0) {
+      // more happened than the buffer holds: say so, and send the current value of everything, so no agent is left with an old one
+      this.lostObservations += missed;
+      console.warn(`[HYDRA-UMC-MTCONNECT-ADAPTER] SHDR: ${missed} observation(s) left the buffer before they could be sent; the current values are sent again`);
+      const current = this.buffer.current().filter((o) => o.sequence < fresh[0].sequence);
+      lines = [...current, ...fresh];
+    }
+    const text = lines.map((o) => formatShdrLine(o) + "\n").join("");
+    for (const socket of this.clients) this.send(socket, text);
+  }
+
+  /** Writes to one agent, unless it has stopped reading: what it leaves waiting stays in this process's memory. */
+  private send(socket: net.Socket, text: string): void {
+    if (socket.writableLength > this.maxPendingBytes) {
+      this.slowClientsDropped += 1;
+      this.clients.delete(socket);
+      socket.destroy();
+      return;
+    }
+    socket.write(text);
   }
 
   private accept(socket: net.Socket): void {
@@ -111,7 +139,7 @@ export class ShdrServer {
         const line = pending.slice(0, index).trim();
         pending = pending.slice(index + 1);
         // the only input honoured: the heartbeat; nothing a client sends can change a value
-        if (line === "* PING") socket.write(`* PONG ${this.heartbeatMs}\n`);
+        if (line === "* PING") this.send(socket, `* PONG ${this.heartbeatMs}\n`);
         index = pending.indexOf("\n");
       }
       if (pending.length > MAX_INPUT_LINE) socket.destroy();
