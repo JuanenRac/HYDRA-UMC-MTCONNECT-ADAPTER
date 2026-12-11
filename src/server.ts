@@ -26,6 +26,7 @@
 // =============================================================================
 
 import express, { type Express } from "express";
+import { guardServer } from "./hostGuard.js";
 import { readPackageVersion } from "./version.js";
 import { markStale, sourceUnavailableReading, toDataItemReading, type DataItemReading, type RawReading } from "./dataitem.js";
 import { CachedReader, type MachineReader } from "./reader.js";
@@ -675,6 +676,7 @@ function main() {
     console.log(` SOURCE: ${source}`);
     console.log("=================================================");
   });
+  guardServer(server, host, false);
   const shutdown = (signal: string) => {
     console.log(`[HYDRA-UMC-MTCONNECT-ADAPTER] ${signal} received: closing`);
     server.close(() => process.exit(0));

@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A web page can no longer use this service through the browser of its own machine:** with no token configured, a page opened on the same computer could point its domain at 127.0.0.1 (DNS rebinding) and reach the HTTP API. While the service listens on loopback with no token, a request whose `Host` or `Origin` header does not name this machine now gets `421`; `HYDRA_UMC_MTCONNECT_ADAPTER_ALLOWED_HOSTS` lists other names to accept (comma separated). A service with a token is not affected.
+
 - **A slow SHDR agent no longer fills the memory of the adapter:** one that leaves more than 1 MiB unread is disconnected (it reconnects and gets the current values). When more observations happen between two sends than the buffer holds, the adapter now says so and sends the current value of every item again instead of losing them in silence.
 
 - **More tests for the MQTT packets and the version lookup, and a floor for the coverage:** the packets the subscriber writes and reads are checked byte for byte (the length field at each limit, the connect packet with and without an account, the subscribe packet, a stream cut at any point, a length that cannot be valid and a PUBLISH that is short or of an unsupported quality), and the version read from `package.json` is checked for every place it can come from or be missing. The coverage job now fails under 92 % of lines, below the 93.12 % measured on main.
