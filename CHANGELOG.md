@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- A login answered with JSON `null` is now reported as "carried no token" instead of failing with a `TypeError` that names no cause.
+
 ### Added
 
 - Tests for the edges of the HYDRA-UMC-SERVER reader: the response size cap (declared, counted in bytes, endless body), the plain-http guard and its environment switch, the login answered with something that is not an object with a token, the per-robot mode, refusals and other statuses, and the abort and non-abort errors.
