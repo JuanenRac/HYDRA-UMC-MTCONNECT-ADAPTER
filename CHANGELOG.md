@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Tests for the edges of the HYDRA-UMC-SERVER reader: the response size cap (declared, counted in bytes, endless body), the plain-http guard and its environment switch, the login answered with something that is not an object with a token, the per-robot mode, refusals and other statuses, and the abort and non-abort errors.
+
 ### Changed
 
 - The name and e-mail of the author are now in the file headers.
