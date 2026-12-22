@@ -14,6 +14,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- The README in all eight languages states the measured number of automated tests.
 - The name and e-mail of the author are now in the file headers.
 
 ## [0.2.7] - Current shared tools and README, no scheduled workflows
