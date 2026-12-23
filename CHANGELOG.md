@@ -4,10 +4,19 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- A login answered with JSON `null` is now reported as "carried no token" instead of failing with a `TypeError` that names no cause.
+
+### Added
+
+- Tests for the edges of the HYDRA-UMC-SERVER reader: the response size cap (declared, counted in bytes, endless body), the plain-http guard and its environment switch, the login answered with something that is not an object with a token, the per-robot mode, refusals and other statuses, and the abort and non-abort errors.
+
 ### Changed
 
-- The lock of the shared tools records the current text of `tools/status_lights.py` and `tools/universal_readme_check.py`.
+- The README in all eight languages states the measured number of automated tests.
 - The name and e-mail of the author are now in the file headers.
+- The lock of the shared tools records the current text of `tools/status_lights.py` and `tools/universal_readme_check.py`.
 
 ## [0.2.7] - Current shared tools and README, no scheduled workflows
 

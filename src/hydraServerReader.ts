@@ -172,8 +172,8 @@ export class HydraServerMachineReader implements MachineReader {
     if (!response.ok) {
       throw new Error(`HYDRA-UMC-SERVER replied with HTTP ${response.status} to the login`);
     }
-    const body = (await readJsonCapped(response)) as { token?: unknown };
-    if (typeof body.token !== "string" || !body.token) {
+    const body = (await readJsonCapped(response)) as { token?: unknown } | null;
+    if (typeof body?.token !== "string" || !body.token) {
       throw new Error("HYDRA-UMC-SERVER's login response carried no token");
     }
     this.token = body.token;
