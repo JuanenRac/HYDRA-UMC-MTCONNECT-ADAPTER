@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.8] - Clearer login failure and server reader tests
+
 ### Fixed
 
 - A login answered with JSON `null` is now reported as "carried no token" instead of failing with a `TypeError` that names no cause.
