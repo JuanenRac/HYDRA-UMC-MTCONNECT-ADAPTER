@@ -125,6 +125,16 @@ flowchart LR
 * **Warum ein degradiertes DataItem den echten MTConnect-Wert `UNAVAILABLE` darstellt und kein eigenes Fehlerformat.** MTConnect-Agenten und -Clients wissen bereits, wie `UNAVAILABLE` anzuzeigen ist - das Vokabular der Spezifikation selbst wiederzuverwenden heißt, dass ein nachgelagertes Werkzeug schon heute geordnet degradiert. Der Grund (keine Daten, Einheitenumrechnung, Quelle ausgefallen, veraltet) bleibt außerhalb des Dokuments: Das offizielle Schema hat dafür kein Attribut, und ein validierender Parser lehnt ein Dokument mit einem zusätzlichen ab.
 * **Warum das Polling-Limit von `CachedReader` generisch ist und nicht auf `spindle_temp` fest verdrahtet.** In dieser Umgebung existiert noch keine echte Maschinenquelle, aber das echte Risiko, gegen das es schützt - einen jahrzehntealten Controller mit Anfragen zu bombardieren, sooft `/current` aufgerufen wird - gilt für jede Quelle, die `FixtureMachineReader` irgendwann ersetzt, also lebt die Drosselung auf Ebene der `MachineReader`-Schnittstelle und nicht in der eigenen Handhabung eines einzelnen DataItems.
 
+## 🖼️ Screenshots
+
+Aufgenommen auf einem Prüfstand mit erfundenen Beispieldaten und ohne eine echte Anlage dahinter.
+
+<p align="center">
+  <img src="images/screenshots/current.png" alt="MTConnect-Dokumente" width="100%">
+</p>
+
+<p align="center"><em>Der Adapter liefert seine aktuellen Werte als XML, hier mit der synthetischen Demonstrationsquelle statt einer Maschine.</em></p>
+
 ## ⚙️ Konfiguration
 
 Der Listen-Port wird zuerst aus `HYDRA_UMC_MTCONNECT_PORT` gelesen (standardmäßig 5000). Das gemeinsame `PORT` gilt weiter als letzter Ausweg und gibt eine Warnung aus, damit eine von mehreren Diensten geteilte Umgebungsdatei den Agenten nicht versehentlich auf den Port eines anderen Dienstes verschiebt; ein gesetzter, aber ungültiger Port stoppt den Start, und die Health-Prüfung des Containers folgt derselben Reihenfolge.
@@ -200,7 +210,7 @@ HYDRA-UMC-MTCONNECT-ADAPTER/
 ├── src/                       Quellcode (Node/TypeScript - Adapter, Mapper, HTTP)
 ├── tests/                     Vitest-Suite - Data-Item-Mapping, Einheiten, Reader- und Server-Verhalten
 ├── docs/                      Dokumente des Projekts
-├── images/                    Medien und Diagramme
+├── images/                    README-Banner und Screenshots
 ├── schemas/                   mtconnect-1.7/: die MTConnect-1.7-XSD-Schemas, gegen die die Antworten geprüft werden, mit ihrer NOTICE
 ├── scripts/                   Utility-Skripte (bump-version.mjs)
 ├── tools/                     build_test.py (Build-Prüfung ohne Versionierung), ci_validate.py (Manifest-/CHANGELOG-/Doku-Validierung der CI), hydra_project_tool.py und die gemeinsamen _doc_policy.py und _readme_parity.py

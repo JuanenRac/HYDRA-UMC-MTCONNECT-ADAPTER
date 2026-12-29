@@ -129,6 +129,16 @@ flowchart LR
 * **劣化した DataItem が独自のエラー形式ではなく MTConnect 本来の `UNAVAILABLE` 値で表現される理由。** MTConnect のエージェントやクライアントは `UNAVAILABLE` の表示方法をすでに知っています。仕様自身の語彙を再利用すれば、下流のツールは今日からきれいに縮退できます。理由（データなし、単位変換、ソース停止、古いデータ）はドキュメントに含めません。公式スキーマにはそのための属性が無く、検証を行うパーサーは余分な属性を持つドキュメントを拒否するためです。
 * **`CachedReader` のポーリング上限が `spindle_temp` にハードコードされておらず、汎用的である理由。** この環境にはまだ実際のマシンソースが存在しませんが、それが防いでいる実際のリスク——`/current` が呼び出されるたびに数十年前のコントローラーにリクエストを浴びせること——は、いずれ `FixtureMachineReader` を置き換えることになるどのソースにも当てはまります。そのため、このスロットルは個々の DataItem 自身の処理の中ではなく、`MachineReader` インターフェースのレベルに存在します。
 
+## 🖼️ スクリーンショット
+
+テストベンチで架空のサンプルデータを使って撮影したもので、実際の設備は接続されていません。
+
+<p align="center">
+  <img src="images/screenshots/current.png" alt="MTConnect ドキュメント" width="100%">
+</p>
+
+<p align="center"><em>アダプタは現在値を XML で返します。ここでは実機ではなく合成のデモ用ソースを使っています。</em></p>
+
 ## ⚙️ 設定
 
 待ち受けポートは、まず `HYDRA_UMC_MTCONNECT_PORT` から読み取ります（既定は 5000）。共有の `PORT` は最後の手段として引き続き使え、警告を表示します。そのため、複数のサービスで共有する環境ファイルがエージェントを他のサービスのポートへうっかり移すことはありません。設定されていても有効なポートでない値は起動を止め、コンテナのヘルスチェックも同じ順序に従います。
@@ -206,7 +216,7 @@ HYDRA-UMC-MTCONNECT-ADAPTER/
 ├── src/                       ソースコード（Node/TypeScript —— アダプター、マッパー、HTTP）
 ├── tests/                     Vitest スイート —— data item マッピング、単位、reader/サーバーの動作
 ├── docs/                      プロジェクトの文書
-├── images/                    メディアと図表
+├── images/                    README のバナーとスクリーンショット
 ├── schemas/                   mtconnect-1.7/: 応答の検証に使う MTConnect 1.7 の XSD スキーマ (NOTICE 付き)
 ├── scripts/                   ユーティリティスクリプト（bump-version.mjs）
 ├── tools/                     build_test.py (バージョンを変えないビルド確認)、ci_validate.py (CI が使うマニフェスト/CHANGELOG/ドキュメントの検証)、hydra_project_tool.py、共有の _doc_policy.py と _readme_parity.py
