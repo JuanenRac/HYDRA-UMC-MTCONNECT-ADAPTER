@@ -1,0 +1,27 @@
+{
+  "screens": [
+    {
+      "file": "current.png",
+      "alt": {
+        "en": "MTConnect documents",
+        "es": "Documentos MTConnect",
+        "fr": "Documents MTConnect",
+        "it": "Documenti MTConnect",
+        "de": "MTConnect-Dokumente",
+        "zh": "MTConnect 文档",
+        "ja": "MTConnect ドキュメント",
+        "pt": "Documentos MTConnect"
+      },
+      "caption": {
+        "en": "The adapter serves its current values as XML, here with the synthetic demonstration source, not a machine.",
+        "es": "El adaptador sirve sus valores actuales en XML, aquí con la fuente sintética de demostración, no con una máquina.",
+        "fr": "L'adaptateur sert ses valeurs courantes en XML, ici avec la source de démonstration synthétique et non une machine.",
+        "it": "L'adattatore fornisce i valori correnti in XML, qui con la sorgente sintetica di dimostrazione, non con una macchina.",
+        "de": "Der Adapter liefert seine aktuellen Werte als XML, hier mit der synthetischen Demonstrationsquelle statt einer Maschine.",
+        "zh": "适配器以 XML 提供当前值，此处使用合成演示数据源，而非真实机床。",
+        "ja": "アダプタは現在値を XML で返します。ここでは実機ではなく合成のデモ用ソースを使っています。",
+        "pt": "O adaptador disponibiliza os valores atuais em XML, aqui com a fonte sintética de demonstração, não com uma máquina."
+      }
+    }
+  ]
+}

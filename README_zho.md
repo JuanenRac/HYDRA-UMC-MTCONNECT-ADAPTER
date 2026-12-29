@@ -128,6 +128,16 @@ flowchart LR
 * **为何降级的 DataItem 渲染 MTConnect 真实的 `UNAVAILABLE` 值，而不是自定义的错误形式。** MTConnect 代理和客户端本来就知道如何显示 `UNAVAILABLE`——复用规范自身的词汇，意味着下游工具今天就能平稳降级。原因（无数据、单位转换、数据源宕机、数据过期）不放入文档：官方模式没有对应属性，而带有多余属性的文档会被做校验的解析器拒绝。
 * **为何 `CachedReader` 的轮询限制是通用的，而非针对 `spindle_temp` 硬编码。** 目前该环境中还没有真实的机器数据源，但它所防范的真实风险——每次访问 `/current` 都对一台使用了几十年的控制器发起请求轰炸——适用于未来最终取代 `FixtureMachineReader` 的任何数据源，因此这个节流机制存在于 `MachineReader` 接口层面，而不是存在于单个 DataItem 自身的处理逻辑中。
 
+## 🖼️ 屏幕截图
+
+在测试台上使用虚构的示例数据截取，背后没有真实的安装。
+
+<p align="center">
+  <img src="images/screenshots/current.png" alt="MTConnect 文档" width="100%">
+</p>
+
+<p align="center"><em>适配器以 XML 提供当前值，此处使用合成演示数据源，而非真实机床。</em></p>
+
 ## ⚙️ 配置
 
 监听端口首先从 `HYDRA_UMC_MTCONNECT_PORT` 读取（默认 5000）。共享的 `PORT` 仍可作为最后手段并会打印警告，这样多个服务共用的环境文件就不会意外把代理移到另一个服务的端口上；已设置但不是有效端口的值会终止启动，容器健康检查遵循相同的顺序。
@@ -202,7 +212,7 @@ HYDRA-UMC-MTCONNECT-ADAPTER/
 ├── src/                       源代码（Node/TypeScript —— 适配器、映射器、HTTP）
 ├── tests/                     Vitest 测试套件——data item 映射、单位、reader 与服务器行为
 ├── docs/                      项目文档
-├── images/                    媒体与图表
+├── images/                    README 横幅和截图
 ├── schemas/                   mtconnect-1.7/: 用于校验响应的 MTConnect 1.7 XSD 模式 (附 NOTICE)
 ├── scripts/                   实用脚本（bump-version.mjs）
 ├── tools/                     build_test.py (不改版本的构建检查)、ci_validate.py (CI 使用的清单/CHANGELOG/文档校验)、hydra_project_tool.py,以及共享的 _doc_policy.py 和 _readme_parity.py

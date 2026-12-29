@@ -125,6 +125,16 @@ flowchart LR
 * **Porque um DataItem degradado apresenta o valor real `UNAVAILABLE` do MTConnect e não uma forma de erro própria.** Os agentes e clientes MTConnect já sabem apresentar `UNAVAILABLE`: reutilizar o vocabulário da própria especificação significa que uma ferramenta a jusante degrada-se com elegância já hoje. O motivo (sem dados, conversão de unidades, fonte em baixo, desatualizado) fica fora do documento: o esquema oficial não tem atributo para isso e um analisador que valida rejeita um documento que leve um a mais.
 * **Porque o limite de consulta do `CachedReader` é genérico e não fixado ao `spindle_temp`.** O risco real que protege - bombardear um controlador com décadas com pedidos de cada vez que o `/current` é consultado - aplica-se igualmente ao `FixtureMachineReader` e ao `HydraServerMachineReader` real (`src/hydraServerReader.ts`, que consulta o `GET /api/settings` de um HYDRA-UMC-SERVER em direto para o estado real dos robôs), pelo que o travão vive ao nível da interface `MachineReader` e não dentro do tratamento de um só DataItem.
 
+## 🖼️ Capturas de ecrã
+
+Capturadas numa bancada de testes com dados de exemplo inventados e sem qualquer instalação real por trás.
+
+<p align="center">
+  <img src="images/screenshots/current.png" alt="Documentos MTConnect" width="100%">
+</p>
+
+<p align="center"><em>O adaptador disponibiliza os valores atuais em XML, aqui com a fonte sintética de demonstração, não com uma máquina.</em></p>
+
 ## ⚙️ Configuração
 
 A porta de escuta é lida primeiro de `HYDRA_UMC_MTCONNECT_PORT` (5000 por predefinição). O `PORT` partilhado continua a valer como último recurso e mostra um aviso, para que um ficheiro de ambiente partilhado por vários serviços não possa mudar o agente para a porta de outro serviço por acidente; um valor definido mas que não é uma porta válida interrompe o arranque, e a verificação de saúde do contentor segue a mesma ordem.
@@ -200,7 +210,7 @@ HYDRA-UMC-MTCONNECT-ADAPTER/
 ├── src/                       Código-fonte (Node/TypeScript - Adapter, Mapper, HTTP)
 ├── tests/                     Suite Vitest - mapeamento de data items, unidades, leitor e comportamento do servidor
 ├── docs/                      documentos do projeto
-├── images/                    Multimédia e diagramas
+├── images/                    Banner e capturas do README
 ├── schemas/                   mtconnect-1.7/: os esquemas XSD do MTConnect 1.7 contra os quais as respostas são validadas, com a sua NOTICE
 ├── scripts/                   Scripts utilitários (bump-version.mjs)
 ├── tools/                     build_test.py (verificação de compilação sem versionar), ci_validate.py (validação de manifesto/CHANGELOG/docs usada pela CI), hydra_project_tool.py e os partilhados _doc_policy.py e _readme_parity.py
