@@ -95,7 +95,9 @@ export class MqttMachineReader implements MachineReader {
         const message = parseExecutionMessage(payload);
         if (message === null) return;
         // the time the bridge read the printer when it says so (a retained old value must not look fresh), else the time it arrived
-        this.last = { execution: message.execution, atMs: message.observedAtMs ?? this.now() };
+        const arrivedMs = this.now();
+        // a bridge whose clock runs ahead must not keep a value fresh after it has stopped speaking
+        this.last = { execution: message.execution, atMs: Math.min(message.observedAtMs ?? arrivedMs, arrivedMs) };
       },
       (connected) => {
         // what a lost connection last said is no longer a live value

@@ -264,6 +264,9 @@ export function buildApp(options: BuildAppOptions = {}): Express {
   const nodeUuid = demo ? "hydra-umc-node-demo" : "hydra-umc-node-1";
   const nodeDescription = demo ? "HYDRA-UMC multi-robot micro-factory cell - DEMONSTRATION DATA, not a machine" : "HYDRA-UMC multi-robot micro-factory cell";
 
+  // demonstration values are marked with the standard flag too, for a client that only reads the numbers
+  const testIndicator = demo ? ' testIndicator="true"' : "";
+
   // Every response carries the same header block; a new process gets a new instanceId.
   const instanceId = Date.now();
   let deviceModelChangeTimeIso = new Date(instanceId).toISOString();
@@ -353,7 +356,7 @@ export function buildApp(options: BuildAppOptions = {}): Express {
   app.locals.buffer = buffer;
 
   function streamsHeader(nextSequence: number): string {
-    return `<Header creationTime="${new Date().toISOString()}" sender="HYDRA-UMC-MTCONNECT-ADAPTER" instanceId="${instanceId}" version="${readPackageVersion()}" bufferSize="${buffer.capacity}" deviceModelChangeTime="${deviceModelChangeTimeIso}" nextSequence="${nextSequence}" firstSequence="${buffer.firstSequence}" lastSequence="${buffer.lastSequence}"/>`;
+    return `<Header creationTime="${new Date().toISOString()}" sender="HYDRA-UMC-MTCONNECT-ADAPTER"${testIndicator} instanceId="${instanceId}" version="${readPackageVersion()}" bufferSize="${buffer.capacity}" deviceModelChangeTime="${deviceModelChangeTimeIso}" nextSequence="${nextSequence}" firstSequence="${buffer.firstSequence}" lastSequence="${buffer.lastSequence}"/>`;
   }
 
   // /probe's Header (MTConnectDevices' HeaderType): no sequence attributes
@@ -361,12 +364,12 @@ export function buildApp(options: BuildAppOptions = {}): Express {
   // buffer; this agent has no Assets, so a buffer of the minimum size 1 and
   // a count of 0.
   function devicesHeader(): string {
-    return `<Header creationTime="${new Date().toISOString()}" sender="HYDRA-UMC-MTCONNECT-ADAPTER" instanceId="${instanceId}" version="${readPackageVersion()}" bufferSize="${buffer.capacity}" deviceModelChangeTime="${deviceModelChangeTimeIso}" assetBufferSize="1" assetCount="0"/>`;
+    return `<Header creationTime="${new Date().toISOString()}" sender="HYDRA-UMC-MTCONNECT-ADAPTER"${testIndicator} instanceId="${instanceId}" version="${readPackageVersion()}" bufferSize="${buffer.capacity}" deviceModelChangeTime="${deviceModelChangeTimeIso}" assetBufferSize="1" assetCount="0"/>`;
   }
 
   // MTConnectError's own narrower Header: no model change time, no sequences.
   function errorHeader(): string {
-    return `<Header creationTime="${new Date().toISOString()}" sender="HYDRA-UMC-MTCONNECT-ADAPTER" instanceId="${instanceId}" version="${readPackageVersion()}" bufferSize="${buffer.capacity}"/>`;
+    return `<Header creationTime="${new Date().toISOString()}" sender="HYDRA-UMC-MTCONNECT-ADAPTER"${testIndicator} instanceId="${instanceId}" version="${readPackageVersion()}" bufferSize="${buffer.capacity}"/>`;
   }
 
   function errorXml(errorCode: string, message: string): string {
@@ -484,9 +487,17 @@ ${extras}      </DataItems>
     res.type("application/xml").send(forAgent(probeXml(), req.query.shdr));
   });
 
+  /** The `path` filter of the standard is not implemented: answering everything as if it had been applied would mislead the client. */
+  function refusePathFilter(req: express.Request, res: express.Response): boolean {
+    if (req.query.path === undefined) return false;
+    sendError(res, "UNSUPPORTED", "the 'path' filter is not supported: ask without it and filter the answer");
+    return true;
+  }
+
   // GET /current - the latest observation of every DataItem declared in /probe.
   // GET /current?at=<sequence> - the state as it stood at that sequence.
   const currentHandler = async (req: express.Request, res: express.Response, scope?: StreamDevice): Promise<void> => {
+    if (refusePathFilter(req, res)) return;
     const atRaw = req.query.at;
     let at: number | undefined;
     if (atRaw !== undefined) {
@@ -518,6 +529,7 @@ ${extras}      </DataItems>
   // nextSequence, is an OUT_OF_RANGE error: it never gets a silent mix of old
   // and new data.
   const sampleHandler = async (req: express.Request, res: express.Response, scope?: StreamDevice): Promise<void> => {
+    if (refusePathFilter(req, res)) return;
     const fromRaw = req.query.from;
     let from: number | undefined;
     if (fromRaw !== undefined) {

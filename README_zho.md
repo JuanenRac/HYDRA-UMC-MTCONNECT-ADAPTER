@@ -77,7 +77,7 @@ GPL-3.0-or-later - see LICENSE
 ### 关键特性：
 * 🏭 **标准化机器数据：** 将一个 HydraNode 暴露为符合 MTConnect 标准的设备。*（默认一个 HydraNode（`hydra_umc_1`）；设置 `HYDRA_UMC_MTCONNECT_DEVICE_PER_ROBOT=1` 后为 HYDRA-UMC-SERVER 实时列表中的每台机器人生成一个 Device — 见 `docs/API.md`）*
 * 📄 **XML 数据流：** `GET /current` 中真实的、经轮询得到的 `<Events>`/`<Samples>` 块，采用标准 XML 格式。*(已实现)*
-* 🔌 **真实机器数据源：** `HydraServerMachineReader`(`src/hydraServerReader.ts`、`HYDRA_UMC_SERVER_URL`)会轮询真实运行中的 HYDRA-UMC-SERVER 自身的 `GET /api/settings`,并报告某台真实机器人的真实状态(`AVAILABLE`/`ACTIVE`/`INTERRUPTED`/`STOPPED`/`READY`)——不仅仅是 `FixtureMachineReader` 兜底方案。详见 `docs/API.md`。*(已实现)*
+* 🔌 **真实机器数据源：** `HydraServerMachineReader`(`src/hydraServerReader.ts`、`HYDRA_UMC_SERVER_URL`)会轮询真实运行中的 HYDRA-UMC-SERVER 自身的 `GET /api/settings`,并报告某台真实机器人的真实状态(`AVAILABLE`/`ACTIVE`/`INTERRUPTED`/`PROGRAM_COMPLETED`/`READY`)——不仅仅是 `FixtureMachineReader` 兜底方案。详见 `docs/API.md`。*(已实现)*
 * 🌐 **HTTP 接口：** 可通过简单的 RESTful 查询访问，便于集成。*(已实现)*
 * 🔍 **代理兼容性：** 已验证会输出符合规范形态的 XML（正确的命名空间、一致的 `Device`/`DataItem` id、共享的 `instanceId`——见 `tests/server.test.ts`）——尚未针对真实的第三方 MTConnect 代理/采集器进行实测。
 * 📐 **真实的单位/质量映射：** 每个 DataItem 的原生单位、质量、UTC 时间戳和错误代码都由一个真实的、带版本管理的映射计算得出——无需硬件即可测试。*(已实现)*

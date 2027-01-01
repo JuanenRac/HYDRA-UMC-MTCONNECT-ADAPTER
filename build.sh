@@ -35,9 +35,8 @@ printf '%s\n' "[1/3] Reading the project version (building never changes it)..."
 HYDRA_UMC_VERSION_BUILT="$(python3 -c 'import json, pathlib, sys; print(json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))["version"])' "$(dirname "$0")/hydra-umc.project.json")"
 printf '%s\n' "      Building v${HYDRA_UMC_VERSION_BUILT:-unknown} (building never changes the version)"
 echo
-npm install
-# `npm install-scripts approve` only exists in the newest npm; npm 10 stops with "Unknown command", so ask first and never fail the run over it.
-if npm install-scripts --help >/dev/null 2>&1; then npm install-scripts approve --all || echo "npm install-scripts approve failed; continuing."; fi
+# exactly what the lock file says; only the install scripts listed in package.json (allowScripts) may run
+npm ci
 
 echo "========================================"
 echo " Running the real test suite (vitest)... "

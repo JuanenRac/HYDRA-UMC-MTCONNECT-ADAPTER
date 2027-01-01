@@ -47,7 +47,7 @@ type Playback = "idle" | "playing" | "paused" | "finished";
 type Fault = "down" | "hang" | "http500" | "http503" | "junk" | "cut" | "liar" | "empty";
 const FAULTS: Fault[] = ["down", "hang", "http500", "http503", "junk", "cut", "liar", "empty"];
 
-const EXECUTION_OF: Record<Playback, string> = { idle: "READY", playing: "ACTIVE", paused: "INTERRUPTED", finished: "STOPPED" };
+const EXECUTION_OF: Record<Playback, string> = { idle: "READY", playing: "ACTIVE", paused: "INTERRUPTED", finished: "PROGRAM_COMPLETED" };
 
 class SimulatedHydraServer {
   playback: Playback = "idle";

@@ -4,8 +4,8 @@ Real Express server implemented in
 [`src/server.ts`](../src/server.ts). In MTConnect terms this process is an
 **agent**: it serves the three read-only requests every MTConnect client
 expects (`/probe`, `/current`, `/sample`) over HTTP, with MTConnect 1.7
-documents. It does not speak SHDR (the TCP protocol an adapter uses to feed an
-agent), so a stock `cppagent` cannot use it as an adapter. No XML library: the
+documents. It can also read another adapter's SHDR stream and serve its own as
+SHDR to an agent such as `cppagent` (both off by default, see below). No XML library: the
 documents are built by hand, since the payload shape is fixed and small. Every
 response is validated against the official MTConnect 1.7 schemas in
 `tests/xsd-validation.test.ts`.
@@ -74,7 +74,7 @@ Three sources exist (see [`.env.example`](../.env.example)):
 - **`HydraServerMachineReader`** ([`src/hydraServerReader.ts`](../src/hydraServerReader.ts), `HYDRA_UMC_SERVER_URL` set): polls a live HYDRA-UMC-SERVER's `GET /api/settings` and derives `avail`/`execution` from one robot's state (`HYDRA_UMC_ROBOT_ID`, default: the first robot in the roster):
   - HYDRA-UMC-SERVER only answers `GET /api/settings` to a logged-in account, so the reader needs a credential: `HYDRA_UMC_SERVER_TOKEN` (a token the server already issued), or `HYDRA_UMC_SERVER_USER` + `HYDRA_UMC_SERVER_PASSWORD` (it logs in with `POST /api/login`, and logs in again once when the session is refused with 401/403). With none, or with a refused one, the read fails and every DataItem is `UNAVAILABLE`. A response larger than 4 MiB is refused (counted in bytes as it arrives). A credential sent over plain `http://` to another machine is warned about at the start; `HYDRA_UMC_MTCONNECT_REQUIRE_TLS_FOR_LOGIN=1` (off by default) refuses to start instead.
   - `avail` is `AVAILABLE` when the robot's `online` flag is true. That flag is the one HYDRA-UMC-SERVER keeps for the robot and the operator interface toggles: it says the robot is enabled there, not that its controller answered.
-  - `execution` is `UNAVAILABLE` while the robot is not available; otherwise it is derived from the robot's `playbackState`: playing+paused -> `INTERRUPTED`; playing -> `ACTIVE`; finished -> `STOPPED`; otherwise `READY`.
+  - `execution` is `UNAVAILABLE` while the robot is not available; otherwise it is derived from the robot's `playbackState`: playing+paused -> `INTERRUPTED`; playing -> `ACTIVE`; finished -> `PROGRAM_COMPLETED`; otherwise `READY`.
   - `spindle_temp` is `UNAVAILABLE`: nothing in HYDRA-UMC-SERVER's robot shape corresponds to a temperature sensor yet.
   - A robot that cannot be found in the roster, or the server being unreachable, both make every DataItem `UNAVAILABLE`.
 
