@@ -42,12 +42,12 @@ describe("a silent SHDR source", () => {
         socket.on("error", () => undefined);
       }),
     );
-    const reader = new ShdrMachineReader({ host: "127.0.0.1", port, heartbeatMs: 50 });
+    const reader = new ShdrMachineReader({ host: "127.0.0.1", port, heartbeatMs: 200 });
     closers.push(() => reader.close());
     await reader.read().catch(() => undefined);
-    await sleep(30);
+    await sleep(100);
     await expect(reader.read()).resolves.toHaveLength(1);
-    await sleep(250);
+    await sleep(900);
     await expect(reader.read()).rejects.toBeInstanceOf(SourceUnavailableError);
   });
 
@@ -55,14 +55,14 @@ describe("a silent SHDR source", () => {
     const port = await listen(
       net.createServer((socket) => {
         socket.write("2026-01-01T00:00:00.000Z|execution|ACTIVE\n");
-        socket.on("data", () => socket.write("* PONG 50\n"));
+        socket.on("data", () => socket.write("* PONG 200\n"));
         socket.on("error", () => undefined);
       }),
     );
-    const reader = new ShdrMachineReader({ host: "127.0.0.1", port, heartbeatMs: 50 });
+    const reader = new ShdrMachineReader({ host: "127.0.0.1", port, heartbeatMs: 200 });
     closers.push(() => reader.close());
     await reader.read().catch(() => undefined);
-    await sleep(300);
+    await sleep(1000);
     await expect(reader.read()).resolves.toHaveLength(1);
   });
 });

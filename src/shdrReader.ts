@@ -161,7 +161,6 @@ export class ShdrMachineReader implements MachineReader {
     this.stopHeartbeat();
     this.announcedMs = 0;
     if (this.heartbeatMs <= 0) return;
-    socket.write("* PING\n");
     this.pinger = setInterval(() => socket.write("* PING\n"), this.heartbeatMs);
     this.pinger.unref();
     this.heard(socket);
