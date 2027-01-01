@@ -67,11 +67,11 @@ describe("HydraServerMachineReader - real HTTP against a real /api/settings shap
     expect((await reader.read()).find((r) => r.id === "execution")?.value).toBe("INTERRUPTED");
   });
 
-  it("reports STOPPED for a real robot that finished its own program", async () => {
+  it("reports PROGRAM_COMPLETED for a real robot that finished its own program", async () => {
     const baseUrl = await serveSettings(settingsWith([{ id: 1, online: true, playbackState: { isPlaying: false, isFinished: true } }]));
     const reader = new HydraServerMachineReader({ baseUrl });
 
-    expect((await reader.read()).find((r) => r.id === "execution")?.value).toBe("STOPPED");
+    expect((await reader.read()).find((r) => r.id === "execution")?.value).toBe("PROGRAM_COMPLETED");
   });
 
   it("reports READY for a real robot with no playbackState yet (never commanded)", async () => {

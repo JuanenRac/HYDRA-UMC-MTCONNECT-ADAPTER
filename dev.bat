@@ -22,10 +22,8 @@ echo.
 echo ========================================
 echo  Installing dependencies...
 echo ========================================
-call npm install
-REM `npm install-scripts approve` only exists in the newest npm; npm 10 stops with "Unknown command", so ask first and never fail the run over it.
-call npm install-scripts --help >nul 2>&1
-if not errorlevel 1 call npm install-scripts approve --all
+REM exactly what the lock file says; only the install scripts listed in package.json (allowScripts) may run
+call npm ci
 
 echo ========================================
 echo  Starting HYDRA-UMC MTCONNECT ADAPTER (Dev Mode)

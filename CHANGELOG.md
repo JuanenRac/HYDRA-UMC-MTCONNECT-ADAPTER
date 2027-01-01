@@ -6,6 +6,9 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- An MQTT bridge whose clock runs ahead no longer keeps a value fresh after it stops speaking.
+- SHDR lines with several pairs, and values with an escaped pipe, are read.
+- `.env.example` names every setting and `docs/API.md` no longer says the adapter does not speak SHDR.
 - An SHDR source that goes silent without closing the connection (cable pulled, machine switched off) is dropped after two heartbeats and its values are no longer served as current. New setting `HYDRA_UMC_MTCONNECT_SHDR_HEARTBEAT_MS` (default 10000, 0 turns it off).
 - After HYDRA-UMC-SERVER refuses a login (wrong password or too many attempts) the adapter waits longer each time, up to 5 minutes, and honours `Retry-After`, instead of logging in again on every request.
 - The request time limit of the server reader now also covers the response body.
@@ -15,6 +18,14 @@ All notable changes to this project are documented here.
 - A screenshot in the README, in the eight languages, from a real run with made-up sample data.
 
 - READMEs: the safety note says which real machines motion commands have moved (a 3D printer and a pick and place machine, not a CNC or a laser).
+
+### Changed
+
+- A finished program is reported as `PROGRAM_COMPLETED`, not `STOPPED`.
+- The build and development scripts install with `npm ci` and no longer approve every install script of the dependencies.
+- `/current` and `/sample` answer `UNSUPPORTED` to the `path` filter instead of ignoring it.
+- Demonstration data carries `testIndicator="true"` in the header.
+- `scripts/bump-version.mjs` runs `bump_manifest_version.py`; the simulation bench uses Node 22.
 
 ## [0.2.8] - Clearer login failure and server reader tests
 
@@ -53,7 +64,6 @@ All notable changes to this project are documented here.
 
 - **A SERVER credential over plain http is no longer silent:** the adapter warns when its account or token would travel over `http://` to another machine, and with `HYDRA_UMC_MTCONNECT_REQUIRE_TLS_FOR_LOGIN=1` (off by default) it refuses to start.
 - **Simulation bench of the two other machine sources:** `tests/simulation-bench-sources.test.ts` (16 tests, fixed seed) runs the reader of HYDRA-UMC-SERVER against a host twin of `GET /api/settings` that is off, answers 500 or 503, sends a page that is not JSON, a JSON cut in the middle, an empty roster or nothing, forgets the session or loses the robot, and the reader of the MQTT broker against a broker that refuses and drops its clients and a bridge that publishes garbage, another topic, an unknown execution or an old value. A read either shows what the source said or fails, and the readers recover by themselves. The workflow `simulation.yml` runs it, `docs/SIMULATION.md` lists the scenarios and the physical tests that are still pending, and the evidence of the manifest is now `simulator`.
-
 
 ## [0.2.4]
 

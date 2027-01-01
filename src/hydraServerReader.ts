@@ -287,11 +287,11 @@ function findRobot(body: unknown, robotId: number | undefined): RosterRobot | un
 // HYDRA-UMC-SERVER's own POST /api/robot/:id/command play/pause/stop set):
 //   - paused   -> INTERRUPTED (a real program paused mid-cycle)
 //   - playing  -> ACTIVE (real, ongoing execution)
-//   - finished -> STOPPED (a real program ran to completion)
+//   - finished -> PROGRAM_COMPLETED (a real program ran to completion)
 //   - idle     -> READY (never run, or reset)
 function deriveExecution(playback: RosterPlayback): string {
   if (playback === "paused") return "INTERRUPTED";
   if (playback === "playing") return "ACTIVE";
-  if (playback === "finished") return "STOPPED";
+  if (playback === "finished") return "PROGRAM_COMPLETED";
   return "READY";
 }

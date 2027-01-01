@@ -78,7 +78,7 @@ GPL-3.0-or-later - see LICENSE
 ### 主な機能：
 * 🏭 **標準化されたマシンデータ：** 1 台の HydraNode を MTConnect 準拠デバイスとして公開します。*（既定では 1 台の HydraNode（`hydra_umc_1`）、`HYDRA_UMC_MTCONNECT_DEVICE_PER_ROBOT=1` では HYDRA-UMC-SERVER のライブなロボット一覧のロボットごとに 1 つの Device — `docs/API.md` 参照）*
 * 📄 **XML データストリーム：** `GET /current` の実際にポーリングされる `<Events>`/`<Samples>` ブロックを標準の XML 形式で提供します。*(実装済み)*
-* 🔌 **実際のマシンソース：** `HydraServerMachineReader`（`src/hydraServerReader.ts`、`HYDRA_UMC_SERVER_URL`）は実際に稼働している HYDRA-UMC-SERVER 自身の `GET /api/settings` をポーリングし、実際のロボット1台の実際の状態（`AVAILABLE`/`ACTIVE`/`INTERRUPTED`/`STOPPED`/`READY`）を報告します - `FixtureMachineReader` フォールバックだけではありません。詳細は `docs/API.md` を参照。*(実装済み)*
+* 🔌 **実際のマシンソース：** `HydraServerMachineReader`（`src/hydraServerReader.ts`、`HYDRA_UMC_SERVER_URL`）は実際に稼働している HYDRA-UMC-SERVER 自身の `GET /api/settings` をポーリングし、実際のロボット1台の実際の状態（`AVAILABLE`/`ACTIVE`/`INTERRUPTED`/`PROGRAM_COMPLETED`/`READY`）を報告します - `FixtureMachineReader` フォールバックだけではありません。詳細は `docs/API.md` を参照。*(実装済み)*
 * 🌐 **HTTP インターフェース：** 簡単な RESTful クエリでアクセス可能で、統合が容易です。*(実装済み)*
 * 🔍 **エージェント互換性：** 仕様どおりの形式の XML を出力することを検証済みです（正しい名前空間、一貫した `Device`/`DataItem` の id、共有された `instanceId` - `tests/server.test.ts` を参照）——実際のサードパーティ製 MTConnect エージェント/コレクターに対する実機テストはまだ行われていません。
 * 📐 **実際の単位/品質マッピング：** 各 DataItem のネイティブ単位、品質、UTC タイムスタンプ、エラーコードは、実際のバージョン管理されたマッピングによって計算されます——ハードウェアなしでテスト可能です。*(実装済み)*
