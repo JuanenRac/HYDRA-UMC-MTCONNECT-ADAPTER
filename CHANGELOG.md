@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- An SHDR source that goes silent without closing the connection (cable pulled, machine switched off) is dropped after two heartbeats and its values are no longer served as current. New setting `HYDRA_UMC_MTCONNECT_SHDR_HEARTBEAT_MS` (default 10000, 0 turns it off).
+- After HYDRA-UMC-SERVER refuses a login (wrong password or too many attempts) the adapter waits longer each time, up to 5 minutes, and honours `Retry-After`, instead of logging in again on every request.
+- The request time limit of the server reader now also covers the response body.
+
 ### Added
 
 - A screenshot in the README, in the eight languages, from a real run with made-up sample data.

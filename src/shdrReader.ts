@@ -6,8 +6,9 @@
 // A machine source that is another adapter's SHDR stream, for example the one
 // HYDRA-UMC-BRIDGE-CNC serves (`time|execution|ACTIVE`). The reader keeps one
 // TCP connection to it, remembers the latest value of every DataItem this
-// agent declares, and answers read() from that memory. Read only: the only line
-// it ever sends is the `* PONG` that answers a `* PING`. When the connection
+// agent declares, and answers read() from that memory. Read only: the only lines
+// it ever sends are the `* PING` heartbeat and the `* PONG` that answers one. A
+// source that stays silent for two heartbeats is dropped. When the connection
 // is down read() fails with SourceUnavailableError, so the agent reports the
 // source as unavailable instead of serving the last values as if they were live.
 // =============================================================================
@@ -18,6 +19,10 @@ import type { NativeUnit } from "./units.js";
 import { SourceUnavailableError, type MachineReader } from "./reader.js";
 
 const MAX_LINE = 1024;
+/** How often the source is asked `* PING`, unless configured otherwise. */
+export const DEFAULT_HEARTBEAT_MS = 10_000;
+/** A longer announced heartbeat is taken as this one: silence must be noticed some day. */
+const MAX_HEARTBEAT_MS = 300_000;
 /** The DataItems of the agent that an SHDR source can feed, by id (the others of the source are ignored). */
 export interface FeedableItem {
   category: "EVENT" | "SAMPLE" | "CONDITION";
@@ -36,6 +41,8 @@ export interface ShdrMachineReaderOptions {
   port: number;
   /** How long a connection attempt may take. Defaults to 3 s. */
   connectTimeoutMs?: number;
+  /** How often to send `* PING`, in milliseconds. A source silent for twice this (or twice what its `* PONG` announces, when longer) is dropped. 0 turns the check off. */
+  heartbeatMs?: number;
   /** The DataItems of the stream this reader keeps, by id (the others are ignored). Defaults to the execution and the availability. */
   feedable?: Readonly<Record<string, FeedableItem>>;
 }
@@ -93,6 +100,9 @@ export class ShdrMachineReader implements MachineReader {
   private socket: net.Socket | null = null;
   private connecting: Promise<void> | null = null;
   private pending = "";
+  private pinger: NodeJS.Timeout | null = null;
+  private silence: NodeJS.Timeout | null = null;
+  private announcedMs = 0;
   private readonly latest = new Map<string, RawReading>();
 
   constructor(private readonly options: ShdrMachineReaderOptions) {}
@@ -104,6 +114,7 @@ export class ShdrMachineReader implements MachineReader {
   }
 
   close(): void {
+    this.stopHeartbeat();
     this.socket?.destroy();
     this.socket = null;
   }
@@ -118,6 +129,7 @@ export class ShdrMachineReader implements MachineReader {
         clearTimeout(timer);
         this.socket = socket;
         this.pending = "";
+        this.startHeartbeat(socket);
         resolve();
       });
       socket.on("data", (chunk: string) => this.onData(socket, chunk));
@@ -130,6 +142,7 @@ export class ShdrMachineReader implements MachineReader {
         clearTimeout(timer);
         if (this.socket === socket) {
           this.socket = null;
+          this.stopHeartbeat();
           // what a closed connection last said is no longer a live value
           this.latest.clear();
         }
@@ -140,7 +153,47 @@ export class ShdrMachineReader implements MachineReader {
     return this.connecting;
   }
 
+  private get heartbeatMs(): number {
+    return this.options.heartbeatMs ?? DEFAULT_HEARTBEAT_MS;
+  }
+
+  private startHeartbeat(socket: net.Socket): void {
+    this.stopHeartbeat();
+    this.announcedMs = 0;
+    if (this.heartbeatMs <= 0) return;
+    this.pinger = setInterval(() => socket.write("* PING\n"), this.heartbeatMs);
+    this.pinger.unref();
+    this.heard(socket);
+  }
+
+  /** Something arrived: the connection is alive for two more heartbeats. */
+  private heard(socket: net.Socket): void {
+    if (this.heartbeatMs <= 0) return;
+    if (this.silence) clearTimeout(this.silence);
+    this.silence = setTimeout(
+      () => {
+        // a cable pulled or a machine switched off sends no close: the last values are not live any more
+        if (this.socket === socket) {
+          this.socket = null;
+          this.latest.clear();
+          this.stopHeartbeat();
+        }
+        socket.destroy();
+      },
+      2 * Math.max(this.heartbeatMs, this.announcedMs),
+    );
+    this.silence.unref();
+  }
+
+  private stopHeartbeat(): void {
+    if (this.pinger) clearInterval(this.pinger);
+    if (this.silence) clearTimeout(this.silence);
+    this.pinger = null;
+    this.silence = null;
+  }
+
   private onData(socket: net.Socket, chunk: string): void {
+    if (socket === this.socket) this.heard(socket);
     this.pending += chunk;
     let end = this.pending.indexOf("\n");
     while (end >= 0) {
@@ -156,6 +209,12 @@ export class ShdrMachineReader implements MachineReader {
   private onLine(socket: net.Socket, line: string): void {
     if (line.startsWith("* PING")) {
       socket.write("* PONG 60000\n");
+      return;
+    }
+    if (line.startsWith("* PONG")) {
+      const announced = Number(line.slice("* PONG".length).trim());
+      if (Number.isFinite(announced) && announced > 0) this.announcedMs = Math.min(announced, MAX_HEARTBEAT_MS);
+      if (socket === this.socket) this.heard(socket);
       return;
     }
     const feedable = this.options.feedable ?? FEEDABLE;

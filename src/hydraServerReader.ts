@@ -82,6 +82,10 @@ const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 
 class SessionRefusedError extends Error {}
 
+/** Wait before the next login after the server refused one: doubled each time, up to the maximum. */
+const LOGIN_BACKOFF_MS = 5_000;
+const MAX_LOGIN_BACKOFF_MS = 300_000;
+
 /** Reads a response body as JSON, refusing one larger than `maxBytes`: the body is read as it arrives and counted in bytes, so an endless one is never held in memory. */
 export async function readJsonCapped(response: Response, maxBytes: number = MAX_RESPONSE_BYTES): Promise<unknown> {
   const declared = Number(response.headers.get("content-length"));
@@ -123,6 +127,8 @@ export class HydraServerMachineReader implements MachineReader {
   private readonly fetchImpl: typeof fetch;
   private readonly requestTimeoutMs: number;
   private token: string | undefined;
+  private loginBackoffMs = 0;
+  private loginBlockedUntil = 0;
   private readonly username: string | undefined;
   private readonly password: string | undefined;
 
@@ -145,29 +151,34 @@ export class HydraServerMachineReader implements MachineReader {
 
   /** Fetches with a bounded wait; an abort becomes the "did not respond" error. */
   private async fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.requestTimeoutMs);
+    // the signal also covers the body: a server that stops after the headers does not hold the read for ever
     try {
-      return await this.fetchImpl(url, { ...init, signal: controller.signal });
+      return await this.fetchImpl(url, { ...init, signal: AbortSignal.timeout(this.requestTimeoutMs) });
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
+      if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) {
         throw new Error(`HYDRA-UMC-SERVER did not respond within ${this.requestTimeoutMs}ms`);
       }
       throw error;
-    } finally {
-      clearTimeout(timer);
     }
   }
 
   /** Logs in with the configured account and keeps the token it is given. */
   private async login(): Promise<void> {
+    // every refused login counts against the server's limit for this address, which other programs here share
+    if (Date.now() < this.loginBlockedUntil) {
+      throw new SessionRefusedError(`HYDRA-UMC-SERVER refused the login for ${this.username}: waiting before trying again`);
+    }
     const response = await this.fetchWithTimeout(`${this.baseUrl}/api/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username: this.username, password: this.password }),
     });
-    if (response.status === 401 || response.status === 403) {
-      throw new SessionRefusedError(`HYDRA-UMC-SERVER refused the login for ${this.username}`);
+    if (response.status === 401 || response.status === 403 || response.status === 429) {
+      await response.arrayBuffer().catch(() => undefined);
+      this.loginBackoffMs = Math.min(this.loginBackoffMs ? this.loginBackoffMs * 2 : LOGIN_BACKOFF_MS, MAX_LOGIN_BACKOFF_MS);
+      const retryAfterMs = Number(response.headers.get("retry-after")) * 1000;
+      this.loginBlockedUntil = Date.now() + Math.max(this.loginBackoffMs, Number.isFinite(retryAfterMs) ? retryAfterMs : 0);
+      throw new SessionRefusedError(`HYDRA-UMC-SERVER refused the login for ${this.username} (HTTP ${response.status})`);
     }
     if (!response.ok) {
       throw new Error(`HYDRA-UMC-SERVER replied with HTTP ${response.status} to the login`);
@@ -177,6 +188,7 @@ export class HydraServerMachineReader implements MachineReader {
       throw new Error("HYDRA-UMC-SERVER's login response carried no token");
     }
     this.token = body.token;
+    this.loginBackoffMs = 0;
   }
 
   /** GET /api/settings with the credential, logging in first or again when allowed. */

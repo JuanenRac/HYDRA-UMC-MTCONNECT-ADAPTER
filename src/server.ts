@@ -31,7 +31,7 @@ import { readPackageVersion } from "./version.js";
 import { markStale, sourceUnavailableReading, toDataItemReading, type DataItemReading, type RawReading } from "./dataitem.js";
 import { CachedReader, type MachineReader } from "./reader.js";
 import { HydraServerMachineReader } from "./hydraServerReader.js";
-import { parseShdrSource, ShdrMachineReader } from "./shdrReader.js";
+import { DEFAULT_HEARTBEAT_MS, parseShdrSource, ShdrMachineReader } from "./shdrReader.js";
 import { MqttMachineReader, mqttReaderOptionsFromEnv } from "./mqttMachineReader.js";
 import { CNC_FEEDABLE, CNC_ITEMS } from "./cncItems.js";
 import { ObservationBuffer, type Observation } from "./buffer.js";
@@ -133,7 +133,7 @@ function buildReader(perRobot = false): MachineReader {
   if (!serverUrl && shdrSource) {
     const parsed = parseShdrSource(shdrSource);
     if (!parsed) throw new Error(`HYDRA-UMC-MTCONNECT-ADAPTER: HYDRA_UMC_MTCONNECT_SHDR_SOURCE must be host:port or a port, got ${shdrSource}`);
-    return new ShdrMachineReader({ ...parsed, ...((process.env.HYDRA_UMC_MTCONNECT_CNC_ITEMS ?? "").trim() === "1" ? { feedable: CNC_FEEDABLE } : {}) });
+    return new ShdrMachineReader({ ...parsed, heartbeatMs: readIntegerEnv("HYDRA_UMC_MTCONNECT_SHDR_HEARTBEAT_MS", DEFAULT_HEARTBEAT_MS), ...((process.env.HYDRA_UMC_MTCONNECT_CNC_ITEMS ?? "").trim() === "1" ? { feedable: CNC_FEEDABLE } : {}) });
   }
   // the execution state that a bridge publishes on the MQTT broker, only when asked for and with no other source
   const mqttOptions = !serverUrl ? mqttReaderOptionsFromEnv(process.env, parseShdrSource) : null;
